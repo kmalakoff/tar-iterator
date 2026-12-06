@@ -185,9 +185,7 @@ describe('TarExtract - Format Support', () => {
     });
 
     // PAX global headers test - GitHub archives use 'g' type global headers
-    it('extracts archives with PAX global headers (GitHub archives)', function (done) {
-      this.timeout(120000);
-
+    it('extracts archives with PAX global headers (GitHub archives)', (done) => {
       downloadFixture({ url: TAR_STREAM_URL, filename: `tar-stream-${TAR_STREAM_COMMIT}.tar.gz`, sha256: TAR_STREAM_SHA256 }, (downloadErr, archivePath) => {
         if (downloadErr) return done(downloadErr);
 

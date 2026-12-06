@@ -123,10 +123,7 @@ function extractWithTarIterator(cachePath: string, destDir: string, options: { n
 describe('Comparison - tar-iterator vs native tar', () => {
   let toolAvailable = false;
 
-  before(function (done) {
-    // Increase timeout for this test (downloading and extracting large archive)
-    this.timeout(120000);
-
+  before((done) => {
     // Check if native tar is available
     checkToolAvailable('which tar', (available) => {
       toolAvailable = available;
