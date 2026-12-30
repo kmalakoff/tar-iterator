@@ -4,12 +4,14 @@ import fs from 'fs';
 import { safeRm } from 'fs-remove-compat';
 import mkdirp from 'mkdirp-classic';
 import path from 'path';
+import Pinkie from 'pinkie-promise';
 import type { Entry } from 'tar-iterator';
 import TarIterator from 'tar-iterator';
 import url from 'url';
 import zlib from 'zlib';
 
 import { getFixture } from '../lib/fixtures.ts';
+import waitFor from '../lib/wait-for.ts';
 
 const __dirname = path.dirname(typeof __filename !== 'undefined' ? __filename : url.fileURLToPath(import.meta.url));
 const TMP_DIR = path.join(__dirname, '..', '..', '.tmp');
@@ -355,5 +357,86 @@ describe('TarIterator - late source errors', () => {
         }
       );
     });
+  });
+});
+
+describe('TarIterator - truncated archive', () => {
+  (() => {
+    // patch and restore promise
+    if (typeof global === 'undefined') return;
+    const globalPromise = global.Promise;
+    before(() => {
+      global.Promise = Pinkie;
+    });
+    after(() => {
+      global.Promise = globalPromise;
+    });
+  })();
+
+  beforeEach((callback) => {
+    safeRm(TARGET, () => {
+      mkdirp(TARGET, callback);
+    });
+  });
+
+  afterEach((callback) => {
+    safeRm(TARGET, callback);
+  });
+
+  // Runs forEach over the first `length` bytes of fixture.tar and expects it to fail.
+  // The wait holds the run open: a callback that never arrives would otherwise end it as a pass.
+  function expectTruncated(length: number, onEntry: (entry: Entry) => Promise<unknown> | undefined, done: (err?: Error | null) => void) {
+    const tarPath = path.join(TARGET, 'truncated.tar');
+    fs.writeFileSync(tarPath, fixtureBuf.slice(0, length));
+    let result: { err?: Error | null } | undefined;
+
+    new TarIterator(tarPath).forEach(onEntry, { concurrency: 1 }, (err?: Error | null) => {
+      result = { err };
+    });
+
+    waitFor(
+      'forEach to complete',
+      () => result,
+      (waitErr, completed) => {
+        if (waitErr) return done(waitErr);
+        assert.strictEqual(completed?.err?.message, 'Unexpected end of tar archive');
+        done();
+      }
+    );
+  }
+
+  it('fails create and forEach when cut inside entry data', (done) => {
+    let createError: Error | null = null;
+    expectTruncated(
+      FILE_ENTRY_MID_1,
+      (entry) =>
+        entry.create(TARGET).then(
+          () => undefined,
+          (err: Error) => {
+            createError = err;
+            throw err;
+          }
+        ),
+      (err) => {
+        if (err) return done(err);
+        assert.strictEqual(createError?.message, 'Unexpected end of tar archive');
+        done();
+      }
+    );
+  });
+
+  it('fails forEach when cut inside data of an entry that was destroyed', (done) => {
+    expectTruncated(
+      FILE_ENTRY_MID_1,
+      (entry) => {
+        entry.destroy();
+        return undefined;
+      },
+      done
+    );
+  });
+
+  it('fails forEach when cut inside the padding after entry data', (done) => {
+    expectTruncated(FILE_ENTRY_END - 256, (entry) => entry.create(TARGET), done);
   });
 });

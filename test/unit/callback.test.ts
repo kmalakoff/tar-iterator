@@ -11,7 +11,7 @@ import zlib from 'zlib';
 
 import bz2 from '../lib/bz2-stream.ts';
 import { getFixture } from '../lib/fixtures.ts';
-import getStats from '../lib/getStats.ts';
+import getStats from '../lib/get-stats.ts';
 
 const __dirname = path.dirname(typeof __filename !== 'undefined' ? __filename : url.fileURLToPath(import.meta.url));
 const TMP_DIR = path.join(__dirname, '..', '..', '.tmp');

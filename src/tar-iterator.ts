@@ -3,9 +3,9 @@ import once from 'call-once-fn';
 import BaseIterator, { destroyStream, Lock } from 'extract-base-iterator';
 import fs from 'graceful-fs';
 import oo from 'on-one';
-import type { TarNext } from './nextEntry.ts';
-import nextEntry from './nextEntry.ts';
-import TarExtract from './tar/TarExtract.ts';
+import type { TarNext } from './next-entry.ts';
+import nextEntry from './next-entry.ts';
+import TarExtract from './tar/tar-extract.ts';
 import type { Entry, ExtractOptions } from './types.ts';
 
 export default class TarIterator extends BaseIterator<Entry> {
@@ -66,6 +66,7 @@ export default class TarIterator extends BaseIterator<Entry> {
           self.end(err);
         }
       };
+      if (self.extract) self.extract.on('truncated', fail);
       stream.on('data', onData);
       oo(stream, ['error', 'end'], ((err?: Error | null) => {
         if (err) {

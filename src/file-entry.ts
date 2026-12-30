@@ -1,6 +1,6 @@
 import type { CallFn } from 'call-once-fn';
 import once from 'call-once-fn';
-import { destroyStream, type FileAttributes, FileEntry, type Lock, type NoParamCallback, waitForAccess } from 'extract-base-iterator';
+import { createWriteStreamCloser, type FileAttributes, FileEntry, type Lock, type NoParamCallback, waitForAccess } from 'extract-base-iterator';
 import fs from 'graceful-fs';
 import oo from 'on-one';
 
@@ -68,33 +68,12 @@ export default class TarFileEntry extends FileEntry {
 
     try {
       const writeStream = fs.createWriteStream(fullPath);
+      const closeWriteStream = createWriteStreamCloser(writeStream);
       let sourceError: Error | null = null;
-      let writeStreamOpened = false;
-      let writeStreamClosed = false;
-
-      writeStream.once('open', () => {
-        writeStreamOpened = true;
-      });
-      writeStream.once('close', () => {
-        writeStreamClosed = true;
-      });
 
       stream.on('error', (streamErr: Error) => {
         sourceError = streamErr;
-        writeStream.on('error', () => {});
-        if (writeStreamClosed) {
-          cb(streamErr);
-        } else {
-          writeStream.once('close', () => cb(streamErr));
-          destroyStream(writeStream);
-          // Node 0.10-0.12 can leave a pending open unclosed after destroy().
-          const ws = writeStream as fs.WriteStream & { close?: () => void; closed?: boolean; fd?: number | null };
-          if (!writeStreamOpened && !writeStreamClosed && typeof ws.close === 'function') {
-            writeStream.once('open', () => {
-              if (!writeStreamClosed && !ws.closed && ws.fd !== null && typeof ws.close === 'function') ws.close();
-            });
-          }
-        }
+        closeWriteStream(() => cb(streamErr));
       });
 
       stream.pipe(writeStream);

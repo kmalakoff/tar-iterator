@@ -7,7 +7,6 @@
  */
 
 import assert from 'assert';
-import { exec as execCallback } from 'child_process';
 import spawnCallback from 'cross-spawn-cb';
 import fs from 'fs';
 import Iterator, { type Entry as FSEntry } from 'fs-iterator';
@@ -76,15 +75,6 @@ function removeDir(dirPath: string): void {
 }
 
 /**
- * Check if a native tool is available
- */
-function checkToolAvailable(checkCmd: string, callback: (available: boolean) => void): void {
-  execCallback(checkCmd, (err) => {
-    callback(!err);
-  });
-}
-
-/**
  * Extract using tar-iterator with entry.create() API
  */
 function extractWithTarIterator(cachePath: string, destDir: string, options: { now: Date; strip: number }, callback: (err?: Error | null) => void): void {
@@ -121,26 +111,14 @@ function extractWithTarIterator(cachePath: string, destDir: string, options: { n
 }
 
 describe('Comparison - tar-iterator vs native tar', () => {
-  let toolAvailable = false;
-
   before((done) => {
-    // Check if native tar is available
-    checkToolAvailable('which tar', (available) => {
-      toolAvailable = available;
-      if (!available) {
-        console.log('    Skipping tar comparison tests - native tar not available');
-        done();
-        return;
-      }
+    if (!fs.existsSync(TMP_DIR)) {
+      mkdirp.sync(TMP_DIR);
+    }
 
-      if (!fs.existsSync(TMP_DIR)) {
-        mkdirp.sync(TMP_DIR);
-      }
-
-      downloadFixture({ url: TAR_URL, filename: 'node-v24.12.0-linux-x64.tar.gz', sha256: TAR_SHA256 }, (err) => {
-        if (err) return done(err);
-        performExtractions(done);
-      });
+    downloadFixture({ url: TAR_URL, filename: 'node-v24.12.0-linux-x64.tar.gz', sha256: TAR_SHA256 }, (err) => {
+      if (err) return done(err);
+      performExtractions(done);
     });
 
     function performExtractions(callback: (err?: Error | null) => void): void {
@@ -175,12 +153,7 @@ describe('Comparison - tar-iterator vs native tar', () => {
     }
   });
 
-  it('should produce identical extraction results', function (done) {
-    if (!toolAvailable) {
-      this.skip();
-      return;
-    }
-
+  it('should produce identical extraction results', (done) => {
     // Collect stats from both directories
     console.log('Collecting stats from native tar extraction...');
     collectStats(TAR_EXTRACT_DIR, (err, statsTar) => {

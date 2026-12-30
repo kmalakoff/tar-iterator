@@ -1,9 +1,9 @@
 import type { CallFn } from 'call-once-fn';
 import once from 'call-once-fn';
 import { type DirectoryAttributes, DirectoryEntry, type FileAttributes, type LinkAttributes, LinkEntry, type Lock, normalizePath, SymbolicLinkEntry } from 'extract-base-iterator';
-import FileEntry from './FileEntry.ts';
-import type Iterator from './TarIterator.ts';
+import FileEntry from './file-entry.ts';
 import type { TarHeader } from './tar/headers.ts';
+import type Iterator from './tar-iterator.ts';
 
 import type { Entry, EntryCallback } from './types.ts';
 

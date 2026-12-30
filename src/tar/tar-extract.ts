@@ -34,13 +34,14 @@
  *   'entry' (header: TarHeader, stream: Readable, next: () => void)
  *   'error' (err: Error)
  *   'finish' ()
+ *   'truncated' (err: Error) - input ended inside an entry
  */
 
 import { EventEmitter } from 'events';
 import { BufferList } from 'extract-base-iterator';
 import { BLOCK_SIZE, HEADER_SIZE } from './constants.ts';
-import EntryStream from './EntryStream.ts';
-import { applyExtensions, createExtensionState, type ExtensionState, finalizeExtension } from './Extensions.ts';
+import EntryStream from './entry-stream.ts';
+import { applyExtensions, createExtensionState, type ExtensionState, finalizeExtension } from './extensions.ts';
 import { overflow, type ParseOptions, parseHeader, type TarHeader } from './headers.ts';
 import { parseGnuSparseExtended, parseGnuSparseHeader, type SparseInfo, SparseStream, sparseDataSize } from './sparse.ts';
 
@@ -184,15 +185,18 @@ export default class TarExtract extends EventEmitter {
     if (this.pendingEntry) return;
     // Don't emit finish if not finished yet
     if (!this.finished) return;
+    // Input ended inside an entry's data or padding: no more bytes can complete it
+    if (this.state !== STATE_HEADER && this.state !== STATE_END) {
+      this.finishEmitted = true;
+      this.emit('truncated', new Error('Unexpected end of tar archive'));
+      return;
+    }
     // Don't emit finish if locked - consumer hasn't called next() yet
     // and there may be more entries to process
     if (this.locked) return;
-    // Only emit finish when we're in a terminal state
-    if (this.state === STATE_HEADER || this.state === STATE_END) {
-      this.state = STATE_END; // Mark as ended
-      this.finishEmitted = true;
-      this.emit('finish');
-    }
+    this.state = STATE_END; // Mark as ended
+    this.finishEmitted = true;
+    this.emit('finish');
   }
 
   /**

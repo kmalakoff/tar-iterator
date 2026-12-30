@@ -17,7 +17,7 @@
 
 import { allocBuffer } from 'extract-base-iterator';
 import { SPARSE_ENTRIES_IN_HEADER, SPARSE_ENTRY_NUMBYTES_SIZE, SPARSE_ENTRY_OFFSET_SIZE, SPARSE_ENTRY_SIZE, SPARSE_EXTENDED_ENTRIES, SPARSE_EXTENDED_ISEXTENDED_OFFSET, SPARSE_ISEXTENDED_OFFSET, SPARSE_OFFSET, SPARSE_REALSIZE_OFFSET, SPARSE_REALSIZE_SIZE } from './constants.ts';
-import EntryStream from './EntryStream.ts';
+import EntryStream from './entry-stream.ts';
 import { decodeOct } from './headers.ts';
 
 // Reusable zero buffer for sparse hole emission (64KB)

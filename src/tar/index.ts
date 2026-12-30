@@ -7,4 +7,4 @@
 export { BufferList } from 'extract-base-iterator';
 export * from './constants.ts';
 export * from './headers.ts';
-export { default as TarExtract, type TarExtractOptions } from './TarExtract.ts';
+export { default as TarExtract, type TarExtractOptions } from './tar-extract.ts';

@@ -2,6 +2,12 @@
 
 All notable changes to tar-iterator are documented here.
 
+## [3.3.17] - 2026-12-29
+
+### Fixed
+
+- An archive cut off inside an entry now ends the iterator with the error `Unexpected end of tar archive` instead of never calling back.
+
 ## [3.3.16] - 2026-12-28
 
 ### Changed
